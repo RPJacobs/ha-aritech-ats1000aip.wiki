@@ -11,10 +11,10 @@ Een geslaagde online-test kan dus samengaan met een gesloten bedieningssessie. O
 
 ## Leesroute
 
-1. **[[ATS-IP-transport]]** beschrijft een frame op de lijn, de checksum, identificatie en de levensduur van een aangemelde sessie.
-2. **[[Gebieden-en-zones]]** beschrijft hoe HA objecten ontdekt, bevoegdheden controleert en statusbits naar entiteiten vertaalt.
-3. **[[Alarmbediening]]** volgt één gebruikersopdracht vanaf de pincode tot de teruggelezen stand, inclusief uitlooptijd en onzekere uitkomst.
-4. **[[SIA-Plus-en-PAC]]** beschrijft de OH-ontvanger, SIA-codes, namen, gebiedstoewijzing en de online-indicator.
+1. **[ATS-IP-transport en sessies](https://github.com/RPJacobs/ha-aritech-ats1000aip/wiki/ATS%E2%80%90IP%E2%80%90transport)** beschrijft een frame op de lijn, de checksum, identificatie en de levensduur van een aangemelde sessie.
+2. **[Gebieden en zones](https://github.com/RPJacobs/ha-aritech-ats1000aip/wiki/Gebieden%E2%80%90en%E2%80%90zones)** beschrijft hoe HA objecten ontdekt, bevoegdheden controleert en statusbits naar entiteiten vertaalt.
+3. **[Alarmbediening](https://github.com/RPJacobs/ha-aritech-ats1000aip/wiki/Alarmbediening)** volgt één gebruikersopdracht vanaf de pincode tot de teruggelezen stand, inclusief uitlooptijd en onzekere uitkomst.
+4. **[SIA+ en de PAC](https://github.com/RPJacobs/ha-aritech-ats1000aip/wiki/SIA%E2%80%90Plus%E2%80%90en%E2%80%90PAC)** beschrijft de OH-ontvanger, SIA-codes, namen, gebiedstoewijzing en de online-indicator.
 
 ## Voor wie de driver onderhoudt
 
