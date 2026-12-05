@@ -33,6 +33,6 @@ In een zonestatus is bit `0x01` van byte 5 de actuele activatiestatus. In het af
 
 De identiteit van een entiteit bestaat uit serienummer, objecttype en index. Bij elke alarmactie leest HA de gebiedsnamen opnieuw. Een naamswijziging op het paneel kan daardoor in HA verschijnen met behoud van entiteits-ID. Een zelf gekozen weergavenaam in HA heeft voorrang. Voor gewijzigde zonekoppelingen of nieuw toegevoegde objecten kun je de inventaris opnieuw laten inlezen via **Herconfigureren**.
 
-Tijdens een actieve sessie plant HA periodiek een uitlezing om de 15 seconden. Een objectgebonden paneelfout laat alleen dat object zonder directe waarde. Als de verbinding wegvalt, sluit de driver de sessie. De alarm-entiteit kan dan onder voorwaarden terugvallen op een PAC-melding. De voorwaarden staan in [[SIA-Plus-en-PAC]].
+Tijdens een actieve sessie plant HA periodiek een uitlezing om de 15 seconden. Een objectgebonden paneelfout laat alleen dat object zonder directe waarde. Als de verbinding wegvalt, sluit de driver de sessie. De alarm-entiteit kan dan onder voorwaarden terugvallen op een PAC-melding. De voorwaarden staan in [SIA+ en de PAC](https://github.com/RPJacobs/ha-aritech-ats1000aip/wiki/SIA%E2%80%90Plus%E2%80%90en%E2%80%90PAC).
 
 [Inventaris en velddecodering](https://github.com/RPJacobs/ha-aritech-ats1000aip/blob/v1.0.0/custom_components/aritech_ats1000aip/protocol.py) · [Prioriteit van statusbits](https://github.com/RPJacobs/ha-aritech-ats1000aip/blob/v1.0.0/custom_components/aritech_ats1000aip/area.py)
