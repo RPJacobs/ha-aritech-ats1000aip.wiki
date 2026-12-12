@@ -1,3 +1,48 @@
+**English** · [Nederlands](#nederlands)
+
+# Areas, zones and status bits
+
+An area is the unit the panel arms or disarms. A zone is an input assigned to one or more areas. During setup or reconfiguration, the driver discovers objects. In v1.0.0 Home Assistant creates an alarm entity per controllable area and binary sensors for its zones.
+
+## Discovery
+
+1. Request the validity mask for the object type. Bit 0 of the first byte represents index 1. Subsequent bits and bytes continue in order.
+2. Read blocks of names, allowing 16 bytes per name. The reply identifies the first object index. Names end at the first zero byte. Decode UTF-8 with replacement for invalid characters.
+3. Check area indices 1–8 and zone indices 1–128 and 257–368. If firmware rejects the validity mask with a recognised error, read available name blocks. An allocated slot can be empty.
+4. Read the permissions mask for each area and exclude areas without permissions. Read zone membership masks to link zones to authorised areas.
+5. If any zone links exist, retain linked areas. Keep other authorised slots only if their state is readable and differs from disarmed. If no links exist, retain the original authorised area list.
+
+Permission bits are `0x01` for full arm, `0x02` for partial arm and `0x04` for disarm. The inventory determines the buttons. The client rechecks permission before sending each command.
+
+## Area status
+
+Offsets start at byte zero of the **decrypted response payload**, excluding CRC and frame boundaries. The driver validates response type, minimum length and returned object index first.
+
+| Meaning | Byte | Mask | Home Assistant state |
+| --- | ---: | --- | --- |
+| Active alarm | 5 | `0x08` | `triggered` |
+| Exit delay | 12 | `0x04` | `arming` |
+| Full arm | 5 | `0x01` | `armed_away` |
+| Part arm 1 | 5 | `0x02` | `armed_home` |
+| Part arm 2 | 14 | `0x08` | `armed_night` |
+| Disarmed | 5 | `0x04` | `disarmed` |
+
+An alarm takes priority, followed by exit delay. Otherwise exactly one final state must be set. Zero or multiple final states leave the direct reading ambiguous. Simultaneous disarmed and exit-delay bits produce `arming`.
+
+In zone status, byte 5 bit `0x01` indicates activation. In a separate zone configuration reply, byte 23 holds area membership, starting with bit 0 for area 1. The entity exposes linked numbers in `ats_area_numbers`.
+
+## Identity and refresh
+
+Serial number, object type and index identify an entity. Each alarm action refreshes area names without changing entity IDs. Custom display names take precedence. Choose **Reconfigure** to rediscover changed zone assignments or new objects.
+
+In v1.0.0 Home Assistant schedules reads every 15 seconds during an active session. An object-specific error affects only that object’s direct value. A disconnection closes the session. See [SIA+ and the local receiver](https://github.com/RPJacobs/ha-aritech-ats1000aip/wiki/SIA%E2%80%90Plus%E2%80%90en%E2%80%90PAC) for fallback conditions.
+
+[protocol.py](https://github.com/RPJacobs/ha-aritech-ats1000aip/blob/v1.0.0/custom_components/aritech_ats1000aip/protocol.py) · [area.py](https://github.com/RPJacobs/ha-aritech-ats1000aip/blob/v1.0.0/custom_components/aritech_ats1000aip/area.py)
+
+---
+
+## Nederlands
+
 # Gebieden, zones en statusbits
 
 Een gebied is de eenheid die de centrale in- of uitschakelt. Een zone is een ingang die aan één of meer gebieden kan zijn toegewezen. De driver bouwt de inventaris op tijdens configuratie of herconfiguratie. Per bedienbaar gebied ontstaat een alarm-entiteit. Voor bijbehorende zones maakt HA binaire sensoren aan.
