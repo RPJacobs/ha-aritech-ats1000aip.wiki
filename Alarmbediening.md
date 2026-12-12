@@ -1,3 +1,39 @@
+**English** · [Nederlands](#nederlands)
+
+# Arming, disarming and confirmation
+
+Each area supports **Away** (full arm), **Home** (part arm 1), **Night** (part arm 2) and **Disarm**. Each action requires a four-digit PIN. The panel determines the user’s permissions for the area.
+
+## A single action in v1.0.0
+
+| Step | Behaviour |
+| --- | --- |
+| 1. Login | Home Assistant validates PIN format, closes the previous control session and opens a new connection. The serial number must match. |
+| 2. Refresh names | The client reads current area names. Login or read failures at this point prevent transmission of the alarm command. |
+| 3. Authorisation | The client reads current area permissions and requests a temporary control context for this action and area. |
+| 4. Command | The driver sends the action once in that context. For arming, it checks the returned control status or requests it separately. On completion it tries to close the context and keeps the TCP session available for reads. |
+| 5. Confirmation | Home Assistant reads areas and zones again. For arming it accepts the requested final state or `arming`. For disarming it expects `disarmed`. |
+
+Home Assistant serialises control and periodic reads per panel. Concurrent Home Assistant requests cannot interleave session messages. Physical controls and other apps can still change panel state.
+
+## Exit delay
+
+When the panel reports an exit delay, Home Assistant displays **Arming** until it reads the final full or partial state. In v1.0.0, disarming during exit delay requires entering the PIN again. Home Assistant sends the arm command immediately without adding its own delay.
+
+## Delayed confirmation
+
+A protocol acknowledgement, a direct area reading and a SIA report are separate observations. The receiver can also report actions initiated outside Home Assistant. Successful programming alone does not establish an alarm state change.
+
+After cancelling an exit delay, the first read may still show `arming` and the next `disarmed`. In v1.0.0, a notification can appear shortly before the panel reaches the requested state. Check the latest area state and timestamp before repeating an action. A subsequent confirmed Home Assistant action for that area clears the notification.
+
+If no reply arrives, the integration never automatically resends the command. After a lost session, the alarm entity remains available for a new attempt with a PIN. The receiver’s online indicator separately tracks incoming online tests.
+
+[coordinator.py](https://github.com/RPJacobs/ha-aritech-ats1000aip/blob/v1.0.0/custom_components/aritech_ats1000aip/coordinator.py) · [alarm_control_panel.py](https://github.com/RPJacobs/ha-aritech-ats1000aip/blob/v1.0.0/custom_components/aritech_ats1000aip/alarm_control_panel.py) · [test_session.py](https://github.com/RPJacobs/ha-aritech-ats1000aip/blob/v1.0.0/tests/test_session.py)
+
+---
+
+## Nederlands
+
 # Inschakelen, uitschakelen en bevestiging
 
 Per gebied biedt de integratie de standaard Home Assistant-acties voor **Afwezig** (volledig inschakelen), **Thuis** (deelschakeling 1), **Nacht** (deelschakeling 2) en **Uitschakelen**. Voor elke actie is een viercijferige pincode nodig. Het paneel bepaalt wat deze gebruiker in dit gebied mag doen.
