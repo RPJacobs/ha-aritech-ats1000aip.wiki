@@ -1,3 +1,58 @@
+**English** · [Nederlands](#nederlands)
+
+# SIA+ via Osborne-Hoffman to the local receiver
+
+The optional receiver (PAC) runs in Home Assistant. The panel initiates a TCP connection to the configured receiver port. SIA+ includes readable names when supplied by the panel. The OH receiver runs independently of the ATS-IP control session.
+
+## Connection and acknowledgement
+
+1. Choose **Configure** and match the panel’s port, SIA account and online test interval. The receiver checks the source address against the configured panel address. When migrating, first disable the previous receiver on that port. If the port is busy, the receiver retries after 30 seconds.
+2. The bundled Osborne-Hoffman receiver reads and decrypts incoming messages over TCP, identifies the message type and checks the configured account, including for online tests. The ATS-IP key and user PIN serve the separate control channel.
+3. The receiver sends the corresponding protocol reply. Only accepted messages with a positive acknowledgement enter Home Assistant processing. The acknowledgement confirms receiver acceptance.
+4. The integration processes the event, updates entities and publishes `sia_event_<port>_<account>`. Existing automations can continue listening to that name.
+
+## Fields
+
+| Field | Meaning |
+| --- | --- |
+| `code`, `description` | SIA code and description from the bundled table. Informational events may leave alarm state unchanged. |
+| `sequence`, `reference` | Sequence number and event reference when present. |
+| `panel_timestamp`, `received_at` | Panel time and Home Assistant receipt time. Receipt time is recorded in UTC. |
+| `area`, `area_source` | Prefer `ri`, then `partition`. An explicit default area can supply a missing value with source `configured`. |
+| `message`, `names` | Original text and non-empty single-quoted names in transmission order. The list can be empty. |
+| Home Assistant event | Includes `code`, `account`, `sequence`, `ri`, `partition`, `message`, `timestamp`, `sia_code` and optional `extended_data`. Derived `names` and `area_source` appear in sensor attributes. |
+
+For example, code `OP` with area 2 and text `006*'Voorbeeld'NM` reports **Disarmed** for area 2 with the name **Voorbeeld**. The number in the text does not select the area. A report without an area or configured default remains in the general overview.
+
+## Event handling in v1.0.0
+
+| SIA codes | Effect |
+| --- | --- |
+| `RP` | Record test receipt, set the receiver online and restart the timer. Keep the last substantive report. |
+| `CL CA CB CP CQ CS` | Armed. Possible fallback to `armed_away`. |
+| `CG CF NE NF` | Partially armed. These codes cannot distinguish part arm 1 from 2, so they supply no specific Home Assistant alarm state. |
+| `NL` | Night mode. Fallback to `armed_night`. |
+| `OP OA OB OG OQ OR OS NP NO` | Disarmed. Fallback to `disarmed`. |
+| `BA PA JA TA` | Set the area fallback to `triggered`. |
+| `BR PR TR` | Clear the area alarm fallback without inferring an armed or disarmed state. |
+| `AT / AR` | Panel mains power lost / restored. |
+| `GA FA KA / GH FH FR KH` | Smoke or fire indication active / restored for the assigned area. |
+| `WA / WH` | Water indication active / restored for the assigned area. |
+
+## Online status and priority
+
+Only an accepted `RP` sets the receiver online. The timeout in seconds equals the configured interval in minutes × 60 plus 30. A one-minute interval means offline after 90 seconds without a test. Other messages leave the deadline unchanged. Recovery requires a fresh `RP`.
+
+An unambiguous direct area reading takes priority. Otherwise Home Assistant may use an explicit area state from the receiver while it is online. A timeout invalidates current fallback states but retains the last arm or disarm report and timestamp as history. A new test alone cannot restore an old area state.
+
+The latest message sensor shows the most recent substantive event. Each area’s arm or disarm sensor retains only its most recent switching report. Check the alarm entity for current state and the timestamped receiver sensor for the last message sent by the panel.
+
+[pac.py](https://github.com/RPJacobs/ha-aritech-ats1000aip/blob/v1.0.0/custom_components/aritech_ats1000aip/pac.py) · [_pysia](https://github.com/RPJacobs/ha-aritech-ats1000aip/tree/v1.0.0/custom_components/aritech_ats1000aip/_pysia) · [test_pac.py](https://github.com/RPJacobs/ha-aritech-ats1000aip/blob/v1.0.0/tests/test_pac.py)
+
+---
+
+## Nederlands
+
 # SIA+ via Osborne-Hoffman naar de PAC
 
 De optionele PAC is een lokale ontvanger in Home Assistant. De Aritech-centrale maakt zelf de TCP-verbinding naar de ingestelde PAC-poort. SIA+ voegt leesbare namen toe aan gebeurtenissen. Die tekst hangt af van wat het paneel meestuurt. De OH-ontvanger draait onafhankelijk van de ATS-IP-sessie voor bediening.
