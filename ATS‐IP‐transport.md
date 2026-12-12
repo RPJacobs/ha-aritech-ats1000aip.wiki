@@ -1,3 +1,45 @@
+**English** · [Nederlands](#nederlands)
+
+# ATS-IP transport and sessions
+
+Home Assistant connects as a TCP client to the configured panel address. During setup, the driver requests identification and shows the model and firmware before asking for the 24-digit panel key and four-digit PIN.
+
+## Framing
+
+TCP delivers a byte stream. One read may contain part of a frame or span several frames. The driver buffers incomplete frames between reads and queues complete frames in order.
+
+| Element | ATS-IP representation |
+| --- | --- |
+| Boundary | A `C0` byte opens or closes a frame. Consecutive boundaries produce no empty messages. |
+| Payload byte `C0` | Encoded as `DB DC` on the wire. |
+| Payload byte `DB` | Encoded as `DB DD` on the wire. |
+| Integrity | CRC-16/MODBUS over plaintext, initial value `FFFF`, reflected polynomial `A001`. The high byte precedes the low byte. |
+| Maximum content | 65,536 bytes after unescaping, excluding frame boundaries. |
+
+The sender appends the CRC, encrypts when required by the session phase and then frames the result. The receiver reverses these steps. For the ASCII test string `123456789`, the CRC is `4B37`, so a Modbus CRC implementation should produce wire-order bytes `4B 37` before encryption.
+
+Missing opening boundaries, invalid escapes, oversized frames and CRC mismatches are protocol errors. An empty TCP read indicates peer closure. Each protocol exchange times out after six seconds.
+
+## Identification and login
+
+| Phase | Driver behaviour |
+| --- | --- |
+| Identity | Read panel name, model, firmware and serial number. Expect ATS1000A-IP. The twelve hexadecimal serial digits identify the same panel at later logins. |
+| Key negotiation | Request the description twice during login. Convert the 24 digits to the panel’s key format. Both endpoints contribute to the temporary session key. |
+| Encrypted frames | AES-CTR uses an eight-byte nonce from the frame, the six-byte serial number and two zero bytes as the initial counter. Encryption covers the CRC. |
+| Panel user | The panel processes the PIN in the session. In v1.0.0, Home Assistant stores the panel key and uses the PIN only for login. |
+| Replies | Match the response type to the request. Panel errors include a numeric ATS code. The client can answer an intermediate panel request while waiting for the original reply. |
+
+## Session lifetime in v1.0.0
+
+After successful setup or control, Home Assistant keeps the TCP session available for status reads. Each new alarm action opens a fresh session with the supplied PIN and checks the panel serial number. After Home Assistant restarts, the session resumes only when a user logs in again. The independent receiver can still accept events.
+
+[framing.py](https://github.com/RPJacobs/ha-aritech-ats1000aip/blob/v1.0.0/custom_components/aritech_ats1000aip/framing.py) · [protocol.py](https://github.com/RPJacobs/ha-aritech-ats1000aip/blob/v1.0.0/custom_components/aritech_ats1000aip/protocol.py) · [test_driver.py](https://github.com/RPJacobs/ha-aritech-ats1000aip/blob/v1.0.0/tests/test_driver.py)
+
+---
+
+## Nederlands
+
 # ATS-IP-transport en sessies
 
 Home Assistant verbindt als TCP-client met het expliciet ingestelde paneeladres. Bij het configureren vraagt de driver eerst de identiteit op. De gebruiker ziet model en firmware voordat hij de 24-cijferige paneelsleutel en de viercijferige pincode opgeeft.
